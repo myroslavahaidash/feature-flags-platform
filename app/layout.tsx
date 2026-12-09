@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import Link from "next/link";
+import { Suspense } from "react";
+import { SessionControls } from "@/components/session-controls";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -26,17 +28,20 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     >
       <body className="flex min-h-full flex-col">
         <header className="border-b border-zinc-200">
-          <div className="flex w-full max-w-5xl items-center px-4 py-4 sm:px-6">
+          <div className="mx-auto flex w-full max-w-[1512px] items-center px-4 py-4 sm:px-6">
             <Link
               href="/projects"
               className="font-semibold text-zinc-900 hover:text-zinc-600"
             >
               Feature Flags Platform
             </Link>
+            <Suspense>
+              <SessionControls />
+            </Suspense>
           </div>
         </header>
 
-        <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-6 sm:px-6">
+        <main className="mx-auto w-full max-w-[1512px] flex-1 px-4 py-6 sm:px-6">
           {children}
         </main>
       </body>

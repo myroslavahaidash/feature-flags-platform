@@ -16,6 +16,14 @@ export default async function Projects() {
         </p>
       </header>
 
+      {projects.length === 0 && (
+        <section className="rounded-lg border border-dashed border-zinc-300 p-6">
+          <h2 className="font-semibold">No project access</h2>
+          <p className="mt-2 text-zinc-600">
+            Ask your project administrator to grant you access.
+          </p>
+        </section>
+      )}
       <ul className="grid gap-4 sm:grid-cols-2">
         {projects.map((project) => (
           <li key={project.id}>

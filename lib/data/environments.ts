@@ -1,3 +1,5 @@
+import "server-only";
+import { requireProjectAdmin } from "@/lib/authorization";
 import { db } from "@/lib/db";
 
 export type Environment = {
@@ -9,6 +11,7 @@ export type Environment = {
 export async function getEnvironmentsByProjectId(
   projectId: string,
 ): Promise<Environment[]> {
+  await requireProjectAdmin(projectId);
   const result = await db.query<Environment>(
     `
       SELECT id, key, name

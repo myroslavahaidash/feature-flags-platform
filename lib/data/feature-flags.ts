@@ -1,3 +1,5 @@
+import "server-only";
+import { requireProjectAdmin } from "@/lib/authorization";
 import { db } from "@/lib/db";
 
 type FeatureFlagRow = {
@@ -27,6 +29,7 @@ export type FeatureFlagWithValues = {
 };
 
 export const getFeatureFlagsByProjectId = async (projectId: string) => {
+  await requireProjectAdmin(projectId);
   const result = await db.query<FeatureFlagRow>(
     `
   SELECT
@@ -82,6 +85,7 @@ export async function getFeatureFlagById(
   projectId: string,
   flagId: string,
 ): Promise<FeatureFlagWithValues | null> {
+  await requireProjectAdmin(projectId);
   const result = await db.query<FeatureFlagRow>(
     `
       SELECT
@@ -134,6 +138,7 @@ export async function updateFeatureFlagValue(
   environmentId: string,
   projectId: string,
 ) {
+  const userId = await requireProjectAdmin(projectId);
   const result = await db.query(
     `
     UPDATE feature_flag_configurations AS ffc
@@ -145,8 +150,10 @@ export async function updateFeatureFlagValue(
       AND e.id = ffc.environment_id
       AND ff.project_id = $4
       AND e.project_id = $4
+      AND EXISTS (SELECT 1 FROM project_memberships
+        WHERE project_id = $4 AND user_id = $5 AND role = 'admin')
     `,
-    [value, featureFlagId, environmentId, projectId],
+    [value, featureFlagId, environmentId, projectId, userId],
   );
 
   return result.rowCount === 1;
@@ -156,13 +163,16 @@ export async function deleteFeatureFlag(
   featureFlagId: string,
   projectId: string,
 ) {
+  const userId = await requireProjectAdmin(projectId);
   const result = await db.query(
     `
     DELETE FROM feature_flags
     WHERE id = $1
       AND project_id = $2
+      AND EXISTS (SELECT 1 FROM project_memberships
+        WHERE project_id = $2 AND user_id = $3 AND role = 'admin')
     `,
-    [featureFlagId, projectId],
+    [featureFlagId, projectId, userId],
   );
 
   return result.rowCount === 1;
@@ -174,6 +184,7 @@ export async function updateFeatureFlagDetails(
   name: string,
   description: string | null,
 ) {
+  const userId = await requireProjectAdmin(projectId);
   const result = await db.query(
     `
     UPDATE feature_flags
@@ -182,8 +193,10 @@ export async function updateFeatureFlagDetails(
       description = $2
     WHERE id = $3
       AND project_id = $4
+      AND EXISTS (SELECT 1 FROM project_memberships
+        WHERE project_id = $4 AND user_id = $5 AND role = 'admin')
     `,
-    [name, description, featureFlagId, projectId],
+    [name, description, featureFlagId, projectId, userId],
   );
 
   return result.rowCount === 1;

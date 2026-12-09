@@ -1,3 +1,6 @@
+import "server-only";
+import { notFound } from "next/navigation";
+import { requireProjectAdmin } from "@/lib/authorization";
 import { db } from "@/lib/db";
 
 type CreateFeatureFlagRow = {
@@ -10,6 +13,7 @@ export async function createFeatureFlag(
   key: string,
   description?: string,
 ): Promise<string> {
+  const userId = await requireProjectAdmin(projectId);
   const result = await db.query<CreateFeatureFlagRow>(
     `
       WITH inserted_flag AS (
@@ -20,7 +24,9 @@ export async function createFeatureFlag(
           type,
           project_id
         )
-        VALUES ($1, $2, $3, 'boolean', $4)
+        SELECT $1, $2, $3, 'boolean', $4::bigint
+        WHERE EXISTS (SELECT 1 FROM project_memberships
+          WHERE project_id = $4 AND user_id = $5 AND role = 'admin')
         RETURNING id
       ),
       inserted_configurations AS (
@@ -41,8 +47,9 @@ export async function createFeatureFlag(
       SELECT id
       FROM inserted_flag
     `,
-    [key, name, description ?? null, projectId],
+    [key, name, description ?? null, projectId, userId],
   );
 
+  if (!result.rows[0]) notFound();
   return result.rows[0].id;
 }
